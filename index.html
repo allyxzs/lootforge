@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LootForge — editor de tabelas de loot para jogos</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#17102a;color:#f1eaff}
+  header{display:flex;align-items:center;gap:14px;padding:16px 20px;background:#241640;border-bottom:3px solid #f2c14e;flex-wrap:wrap}
+  #mascot{width:48px;height:48px;image-rendering:pixelated;background:#32205a;border-radius:8px;padding:4px}
+  h1{margin:0;font-size:1.7rem} h1 .forge{color:#f2c14e}
+  .sub{opacity:.85;font-size:.95rem;margin-top:2px}
+  main{display:grid;grid-template-columns:320px 1fr;gap:16px;padding:16px;max-width:1400px;margin:0 auto}
+  .layout>*{min-width:0}
+  .card{background:#241640;border:1px solid #4a3480;border-radius:12px;padding:14px;margin-bottom:16px}
+  .card h2{margin:0 0 10px;font-size:1.05rem;color:#f2c14e}
+  label{display:block;font-size:.85rem;margin:10px 0 4px;opacity:.9}
+  input,select,textarea{width:100%;padding:8px;border-radius:8px;border:1px solid #6a4fae;background:#17102a;color:#f1eaff}
+  button{background:#8b5cf6;color:#fff;border:0;border-radius:8px;padding:9px 13px;cursor:pointer;font-size:.92rem}
+  button:hover{background:#9d74f7} button.sec{background:#4a3480} button.sec:hover{background:#5b4199}
+  button.ouro{background:#c9962e} button.ouro:hover{background:#e0aa3a}
+  button.perigo{background:#8c3b4e} button.perigo:hover{background:#a34a5f}
+  .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .row>*{flex:1 1 auto}
+  #msg{min-height:1.4em;margin-top:10px;color:#ffd479}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:8px}
+  .stat{background:#17102a;border:1px solid #4a3480;border-radius:10px;padding:8px;text-align:center}
+  .stat b{display:block;font-size:1.05rem;color:#f2c14e;overflow-wrap:anywhere}
+  .stat span{font-size:.75rem;opacity:.85}
+  .lista{list-style:none;margin:0;padding:0}
+  .lista li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 6px;border-bottom:1px solid #4a3480;cursor:pointer;border-radius:6px}
+  .lista li:hover{background:#2e1c52}
+  .lista li.sel{background:#3a2470;outline:1px solid #f2c14e}
+  .lista .dir{text-align:right;font-size:.8rem;white-space:nowrap;opacity:.9}
+  .entrada{display:grid;grid-template-columns:34px 1fr 118px 104px 70px 70px 70px 74px 38px;gap:6px;align-items:center;margin-top:6px}
+  .entrada canvas{width:30px;height:30px;image-rendering:pixelated}
+  .entrada input,.entrada select{padding:6px}
+  .cabEntradas{display:grid;grid-template-columns:34px 1fr 118px 104px 70px 70px 70px 74px 38px;gap:6px;font-size:.72rem;opacity:.8;margin-top:10px}
+  .chance{font-weight:700;text-align:right;font-size:.9rem}
+  .garantidoBox{display:flex;align-items:center;gap:4px;font-size:.78rem}
+  .garantidoBox input{width:auto}
+  .badge{display:inline-block;border-radius:20px;padding:1px 8px;font-size:.72rem;font-weight:700}
+  table{width:100%;border-collapse:collapse;font-size:.92rem}
+  td,th{padding:6px 8px;border-bottom:1px solid #4a3480;text-align:left}
+  td.num,th.num{text-align:right}
+  #bauResultado{display:flex;gap:10px;flex-wrap:wrap;min-height:86px;align-items:stretch;margin-top:10px}
+  .drop{background:#17102a;border:2px solid #4a3480;border-radius:10px;padding:10px;text-align:center;min-width:104px;animation:cair .45s ease both}
+  .drop canvas{width:40px;height:40px;image-rendering:pixelated}
+  .drop .nome{font-weight:700;font-size:.88rem;overflow-wrap:anywhere}
+  .drop .meta{font-size:.76rem;opacity:.9}
+  @keyframes cair{from{transform:translateY(-26px) scale(.85);opacity:0}to{transform:none;opacity:1}}
+  #grafico{width:100%;height:220px;background:#17102a;border:1px solid #4a3480;border-radius:10px}
+  .ajuda{font-size:.85rem;opacity:.85;line-height:1.45}
+  footer{text-align:center;padding:18px;opacity:.75;font-size:.88rem}
+  .entrada>*,.cabEntradas>*,.row>*{min-width:0}
+  input,select{min-width:0}
+  #simTabela{overflow-x:auto}
+  img,canvas{max-width:100%}
+  @media(max-width:1100px){.entrada,.cabEntradas{grid-template-columns:34px 1fr 104px 70px 62px 62px 68px 38px}.entrada .colIconeSel,.cabEntradas .colIconeSel{display:none}}
+  @media(max-width:860px){main{grid-template-columns:1fr;padding:10px}
+    .entrada,.cabEntradas{grid-template-columns:26px minmax(0,1fr) 78px 46px 40px 40px 56px 30px;gap:4px}
+    .entrada input,.entrada select{padding:4px;font-size:.82rem}
+    .chance{font-size:.8rem}.garantidoBox{font-size:.68rem;flex-wrap:wrap}}
+</style>
+</head>
+<body>
+<header>
+  <canvas id="mascot" width="16" height="16" title="Lia"></canvas>
+  <div>
+    <h1>🎁 Loot<span class="forge">Forge</span></h1>
+    <div class="sub">Editor de tabelas de loot para jogos — pesos, raridades, drops garantidos, pity e simulação Monte Carlo.</div>
+  </div>
+</header>
+<main class="layout">
+  <aside>
+    <div class="card">
+      <h2>📚 Conjunto de tabelas</h2>
+      <label for="selConjunto">Biblioteca</label>
+      <select id="selConjunto"></select>
+      <label for="nomeConjunto">Nome do conjunto</label>
+      <input id="nomeConjunto" type="text">
+      <div class="row">
+        <button id="btnNovoConjunto" class="sec">➕ Novo</button>
+        <button id="btnDupConjunto" class="sec">📄 Duplicar</button>
+        <button id="btnDelConjunto" class="perigo">🗑️ Excluir</button>
+      </div>
+      <div class="row">
+        <button id="btnExportar">⬇️ Exportar JSON</button>
+        <button id="btnImportar" class="sec">⬆️ Importar JSON</button>
+      </div>
+      <input id="fileImportar" type="file" accept=".json,application/json" style="display:none">
+      <div id="msg" role="status"></div>
+    </div>
+
+    <div class="card">
+      <h2>📊 Estatísticas</h2>
+      <div class="stats">
+        <div class="stat"><b id="stTabelas">0</b><span>tabelas</span></div>
+        <div class="stat"><b id="stEntradas">0</b><span>entradas</span></div>
+        <div class="stat"><b id="stGenerosa">—</b><span>tabela mais generosa (itens/abertura)</span></div>
+        <div class="stat"><b id="stRaro">—</b><span>item mais raro</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>🔎 Busca e filtros</h2>
+      <label for="busca">Buscar tabela ou item</label>
+      <input id="busca" type="search" placeholder="ex.: dragão, gema…">
+      <label for="filtroFonte">Fonte</label>
+      <select id="filtroFonte">
+        <option value="">Todas as fontes</option>
+        <option value="inimigo">👾 Inimigo</option>
+        <option value="bau">🧰 Baú</option>
+        <option value="boss">🐉 Boss</option>
+        <option value="evento">🎉 Evento</option>
+      </select>
+      <label for="filtroRaridade">Contém raridade</label>
+      <select id="filtroRaridade">
+        <option value="">Qualquer raridade</option>
+        <option value="comum">Comum</option>
+        <option value="incomum">Incomum</option>
+        <option value="raro">Raro</option>
+        <option value="epico">Épico</option>
+        <option value="lendario">Lendário</option>
+      </select>
+    </div>
+
+    <div class="card">
+      <h2>🎲 Tabelas de loot</h2>
+      <ul class="lista" id="listaTabelas"></ul>
+      <div class="row">
+        <button id="btnNovaTabela">➕ Nova tabela</button>
+      </div>
+    </div>
+  </aside>
+
+  <section>
+    <div class="card" id="cardEditor">
+      <h2>✏️ Editor da tabela</h2>
+      <div class="row" style="margin-top:0">
+        <div style="flex:2 1 200px"><label for="tabNome">Nome</label><input id="tabNome" type="text"></div>
+        <div style="flex:1 1 130px"><label for="tabFonte">Fonte</label>
+          <select id="tabFonte">
+            <option value="inimigo">👾 Inimigo</option><option value="bau">🧰 Baú</option>
+            <option value="boss">🐉 Boss</option><option value="evento">🎉 Evento</option>
+          </select></div>
+        <div style="flex:1 1 150px"><label for="tabModo">Modo de rolagem</label>
+          <select id="tabModo">
+            <option value="ponderado">Ponderado (1 item/rolagem)</option>
+            <option value="independente">Independente (chance por item)</option>
+          </select></div>
+        <div style="flex:0 1 110px"><label for="tabRolagens">Rolagens/abertura</label><input id="tabRolagens" type="number" min="1" max="20" step="1"></div>
+      </div>
+      <p class="ajuda" id="ajudaModo"></p>
+      <div class="row">
+        <label class="garantidoBox" style="flex:0 1 auto;margin:0"><input id="pityAtivo" type="checkbox"> Sistema de pity</label>
+        <div style="flex:0 1 150px"><label for="pityLimite" style="margin-top:0">Garante a cada X rolagens</label><input id="pityLimite" type="number" min="2" max="1000" step="1"></div>
+        <div style="flex:0 1 170px"><label for="pityRaridade" style="margin-top:0">Raridade mínima garantida</label>
+          <select id="pityRaridade">
+            <option value="incomum">Incomum ou melhor</option><option value="raro">Raro ou melhor</option>
+            <option value="epico">Épico ou melhor</option><option value="lendario">Lendário</option>
+          </select></div>
+      </div>
+      <div class="cabEntradas">
+        <span></span><span>Item</span><span>Raridade</span><span class="colIconeSel">Ícone</span>
+        <span id="cabPeso">Peso</span><span>Qtd mín</span><span>Qtd máx</span><span style="text-align:right">Chance</span><span></span>
+      </div>
+      <div id="entradas"></div>
+      <div class="row">
+        <button id="btnNovaEntrada" class="sec">➕ Adicionar entrada</button>
+        <button id="btnDupTabela" class="sec">📄 Duplicar tabela</button>
+        <button id="btnDelTabela" class="perigo">🗑️ Excluir tabela</button>
+      </div>
+      <p class="ajuda">Marque <b>garantido</b> numa entrada para ela sempre cair (fora da rolagem). No modo ponderado a chance é peso ÷ peso total; no independente, cada entrada rola a própria chance %.</p>
+    </div>
+
+    <div class="card">
+      <h2>🧰 Abrir 1 baú</h2>
+      <p class="ajuda">Rola a tabela selecionada uma vez. O contador de pity da sessão fica visível — quando ele atinge o limite, a próxima rolagem é garantida na raridade mínima.</p>
+      <div class="row" style="align-items:center">
+        <button id="btnAbrir" class="ouro" style="flex:0 1 auto">🎁 Abrir!</button>
+        <span id="pityInfo" class="ajuda"></span>
+      </div>
+      <div id="bauResultado"></div>
+    </div>
+
+    <div class="card">
+      <h2>📈 Simulador Monte Carlo</h2>
+      <div class="row" style="margin-top:0;align-items:end">
+        <div style="flex:1 1 140px"><label for="simN">Aberturas</label>
+          <select id="simN"><option value="100">100</option><option value="1000" selected>1.000</option><option value="10000">10.000</option></select></div>
+        <div style="flex:1 1 140px"><label for="simSeed">Seed (determinística)</label><input id="simSeed" type="number" value="42" step="1"></div>
+        <button id="btnSimular" style="flex:0 1 auto">▶️ Simular</button>
+      </div>
+      <div id="simResumo" class="ajuda" style="margin-top:10px"></div>
+      <canvas id="grafico" width="900" height="220"></canvas>
+      <div id="simTabela"></div>
+    </div>
+  </section>
+</main>
+<footer>LootForge 1.0.0 — arquivo único, zero dependências. Dados salvos só neste navegador (localStorage).</footer>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const uid=()=>Math.random().toString(36).slice(2,9);
+
+/* ---------- mascote Lia (mesmo mapa 16x16 dos outros Forges) ---------- */
+const LIA_COLORS={H:"#99293f",S:"#eaa886",E:"#2f6fd0",B:"#23232b",W:"#f5f5f5"};
+const LIA_MAP=["....HHHHHHHH....","...HHHHHHHHHH...","..HHHHHHHHHHHH..","..HHSSSSSSSSHH..","..HSSSSSSSSSSH..","..HSSESSSSESSH..","..HSSSSSSSSSSH..","...SSSSSSSSSS...","...SSSSSSSSSS...","....HHHHHHHH....","...HHHHHHHHHH...","..HHHHBBBBHHHH..","..HHHBBBBBBHHH..","..HHBBBBBBBBHH..","...BBBBBBBBBB...","...WW......WW..."];
+function drawLiaInto(c){const x=c.getContext("2d");x.clearRect(0,0,16,16);LIA_MAP.forEach((r,y)=>{for(let i=0;i<16;i++){const col=LIA_COLORS[r[i]];if(col){x.fillStyle=col;x.fillRect(i,y,1,1);}}});}
+
+/* ---------- raridades e fontes ---------- */
+const RARIDADES={
+  comum:{nome:"Comum",cor:"#b8bdc7",ordem:0},
+  incomum:{nome:"Incomum",cor:"#4caf6d",ordem:1},
+  raro:{nome:"Raro",cor:"#3d8fd1",ordem:2},
+  epico:{nome:"Épico",cor:"#9b5de5",ordem:3},
+  lendario:{nome:"Lendário",cor:"#f2a541",ordem:4}
+};
+const FONTES={inimigo:"👾 Inimigo",bau:"🧰 Baú",boss:"🐉 Boss",evento:"🎉 Evento"};
+
+/* ---------- ícones 16x16 desenhados por código ---------- */
+function px(x,c,rx,ry,w,h){x.fillStyle=c;x.fillRect(rx,ry,w||1,h||1);}
+const ICONES={
+  moeda:{nome:"Moedas",draw(x){px(x,"#c9962e",3,3,10,10);px(x,"#f2c14e",4,4,8,8);px(x,"#ffe9a8",5,5,3,3);px(x,"#c9962e",7,6,2,4);}},
+  gema:{nome:"Gema",draw(x){px(x,"#3d8fd1",4,3,8,3);px(x,"#7cc4f5",5,4,3,2);px(x,"#2a6aa8",5,6,6,2);px(x,"#3d8fd1",6,8,4,2);px(x,"#2a6aa8",7,10,2,3);}},
+  pocao:{nome:"Poção",draw(x){px(x,"#9fb6c4",6,1,4,3);px(x,"#d13d5e",4,6,8,7);px(x,"#f7c9d4",5,7,2,3);px(x,"#a82a47",4,11,8,2);px(x,"#9fb6c4",6,4,4,2);}},
+  espada:{nome:"Espada",draw(x){px(x,"#cfd6de",7,0,2,9);px(x,"#8a94a2",8,0,1,9);px(x,"#d9a441",4,9,8,2);px(x,"#6f4a26",7,11,2,3);px(x,"#d9a441",6,14,4,2);}},
+  escudo:{nome:"Escudo",draw(x){px(x,"#9a6a3b",2,1,12,8);px(x,"#6f4a26",3,2,10,6);px(x,"#d9a441",6,4,4,4);px(x,"#9a6a3b",4,9,8,2);px(x,"#9a6a3b",6,11,4,2);px(x,"#9a6a3b",7,13,2,2);}},
+  chave:{nome:"Chave",draw(x){px(x,"#d9a441",2,2,6,6);px(x,"#17102a",4,4,2,2);px(x,"#d9a441",7,7,7,2);px(x,"#d9a441",11,9,2,3);px(x,"#d9a441",8,9,2,2);}},
+  pergaminho:{nome:"Pergaminho",draw(x){px(x,"#e8d5a8",3,2,10,12);px(x,"#c9ab6a",3,2,10,2);px(x,"#c9ab6a",3,12,10,2);px(x,"#8a6d3b",5,6,6,1);px(x,"#8a6d3b",5,8,6,1);px(x,"#8a6d3b",5,10,4,1);}},
+  coracao:{nome:"Coração",draw(x){px(x,"#d13d5e",2,3,5,4);px(x,"#d13d5e",9,3,5,4);px(x,"#d13d5e",2,6,12,3);px(x,"#a82a47",4,9,8,2);px(x,"#a82a47",6,11,4,2);px(x,"#f7c9d4",3,4,2,2);}},
+  estrela:{nome:"Estrela",draw(x){px(x,"#f2c14e",7,1,2,14);px(x,"#f2c14e",1,7,14,2);px(x,"#f2c14e",3,3,3,3);px(x,"#f2c14e",10,3,3,3);px(x,"#f2c14e",3,10,3,3);px(x,"#f2c14e",10,10,3,3);px(x,"#ffe9a8",7,7,2,2);}},
+  gelatina:{nome:"Gelatina",draw(x){px(x,"#4caf6d",3,6,10,7);px(x,"#7ed492",4,4,8,3);px(x,"#2c7038",5,9,2,2);px(x,"#2c7038",10,9,2,2);px(x,"#c9f2d4",5,5,3,2);}},
+  garra:{nome:"Garra",draw(x){px(x,"#e8e2d4",3,1,3,9);px(x,"#cfc6ae",4,10,2,3);px(x,"#e8e2d4",7,1,3,10);px(x,"#cfc6ae",8,11,2,3);px(x,"#e8e2d4",11,1,3,9);px(x,"#cfc6ae",12,10,2,3);}},
+  cristal:{nome:"Cristal",draw(x){px(x,"#9b5de5",7,1,3,12);px(x,"#e3ccff",7,2,1,6);px(x,"#6d3bb5",9,4,2,9);px(x,"#9b5de5",4,6,3,7);px(x,"#6d3bb5",11,7,2,6);}}
+};
+function drawIcon(c,k){const x=c.getContext("2d");x.clearRect(0,0,16,16);(ICONES[k]||ICONES.moeda).draw(x);}
+
+/* ---------- RNG determinístico (mulberry32) ---------- */
+function rng(seed){let a=(seed>>>0)||1;return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+
+/* ---------- preset genérico (não-cânone) ---------- */
+function entrada(item,raridade,icone,peso,chance,qmin,qmax,garantido){
+  return{id:uid(),item,raridade,icone,peso,chance,qmin,qmax,garantido:!!garantido};
+}
+function preset(){return{name:"Tesouros de Aurel",tables:[
+  {id:uid(),name:"Slime Verde",source:"inimigo",mode:"ponderado",rolls:1,
+   pity:{ativo:false,limite:20,raridadeMin:"raro"},entries:[
+    entrada("Gelatina","comum","gelatina",60,60,1,3),
+    entrada("Moedas","comum","moeda",30,30,5,15),
+    entrada("Poção Menor","incomum","pocao",9,9,1,1),
+    entrada("Gema Verde","raro","gema",1,1,1,1)]},
+  {id:uid(),name:"Baú Comum",source:"bau",mode:"independente",rolls:1,
+   pity:{ativo:false,limite:20,raridadeMin:"raro"},entries:[
+    entrada("Moedas","comum","moeda",1,100,20,50,true),
+    entrada("Poção","incomum","pocao",1,50,1,2),
+    entrada("Chave de Bronze","raro","chave",1,25,1,1),
+    entrada("Pergaminho Antigo","epico","pergaminho",1,10,1,1)]},
+  {id:uid(),name:"Dragão de Aurel",source:"boss",mode:"ponderado",rolls:3,
+   pity:{ativo:true,limite:10,raridadeMin:"raro"},entries:[
+    entrada("Escama de Dragão","comum","escudo",50,50,1,2),
+    entrada("Garra Afiada","incomum","garra",30,30,1,1),
+    entrada("Coração de Dragão","raro","coracao",15,15,1,1),
+    entrada("Espada Lendária","lendario","espada",5,5,1,1)]}
+]};}
+
+/* ---------- estado + biblioteca/autosave ---------- */
+const LS_SETS="lootforge.sets",LS_CUR="lootforge.current",LS_PITY="lootforge.pity";
+let sets=[],curId=null,selTableId=null,pityCounters={};
+function cur(){return sets.find(s=>s.id===curId)||sets[0];}
+function selTable(){const s=cur();return s?s.tables.find(t=>t.id===selTableId)||s.tables[0]:null;}
+function salvar(){try{localStorage.setItem(LS_SETS,JSON.stringify(sets));localStorage.setItem(LS_CUR,curId);localStorage.setItem(LS_PITY,JSON.stringify(pityCounters));}catch(e){}}
+function carregar(){
+  try{sets=JSON.parse(localStorage.getItem(LS_SETS)||"[]");curId=localStorage.getItem(LS_CUR);pityCounters=JSON.parse(localStorage.getItem(LS_PITY)||"{}");}catch(e){sets=[];}
+  if(!Array.isArray(sets)||!sets.length){const p=preset();sets=[{id:uid(),name:p.name,tables:p.tables}];curId=sets[0].id;}
+  if(!sets.find(s=>s.id===curId))curId=sets[0].id;
+  const s=cur();selTableId=s.tables.length?s.tables[0].id:null;
+}
+function msg(t){$("msg").textContent=t||"";}
+
+/* ---------- núcleo de loot ---------- */
+function poolRolavel(t){return t.entries.filter(e=>!e.garantido);}
+function pesoTotal(t){return poolRolavel(t).reduce((a,e)=>a+Math.max(0,+e.peso||0),0);}
+/* chance % de uma entrada cair numa rolagem (garantido = 100) */
+function chanceEntrada(t,e){
+  if(e.garantido)return 100;
+  if(t.mode==="independente")return Math.min(100,Math.max(0,+e.chance||0));
+  const tot=pesoTotal(t);return tot>0?100*Math.max(0,+e.peso||0)/tot:0;
+}
+/* drops esperados por abertura (conta garantidos e nº de rolagens) */
+function esperadoPorAbertura(t,e){
+  if(e.garantido)return 1;
+  const c=chanceEntrada(t,e)/100;
+  return t.mode==="independente"?c*t.rolls:c*t.rolls;
+}
+function itensEsperados(t){return t.entries.reduce((a,e)=>a+esperadoPorAbertura(t,e),0);}
+function qtd(e,rand){const a=Math.max(0,Math.floor(+e.qmin||0)),b=Math.max(a,Math.floor(+e.qmax||0));return a+Math.floor(rand()*(b-a+1));}
+function escolherPonderado(lista,pesoFn,rand){
+  const tot=lista.reduce((a,e)=>a+Math.max(0,pesoFn(e)),0);
+  if(!lista.length||tot<=0)return null;
+  let r=rand()*tot;
+  for(const e of lista){r-=Math.max(0,pesoFn(e));if(r<0)return e;}
+  return lista[lista.length-1];
+}
+/* uma rolagem; estado={semRaro} para o pity. Retorna lista de entradas caídas. */
+function rolarUma(t,rand,estado){
+  const pool=poolRolavel(t),caidas=[];
+  const minOrd=t.pity&&t.pity.ativo?RARIDADES[t.pity.raridadeMin].ordem:99;
+  const forcar=t.pity&&t.pity.ativo&&estado.semRaro>=Math.max(2,t.pity.limite)-1;
+  if(t.mode==="independente"){
+    for(const e of pool){if(rand()*100<chanceEntrada(t,e))caidas.push(e);}
+    if(forcar&&!caidas.some(e=>RARIDADES[e.raridade].ordem>=minOrd)){
+      const raros=pool.filter(e=>RARIDADES[e.raridade].ordem>=minOrd);
+      const esc=escolherPonderado(raros,e=>+e.chance||1,rand);
+      if(esc)caidas.push(esc);
+    }
+  }else{
+    let esc=null;
+    if(forcar){
+      const raros=pool.filter(e=>RARIDADES[e.raridade].ordem>=minOrd);
+      esc=escolherPonderado(raros,e=>+e.peso||0,rand);
+    }
+    if(!esc)esc=escolherPonderado(pool,e=>+e.peso||0,rand);
+    if(esc)caidas.push(esc);
+  }
+  if(t.pity&&t.pity.ativo){
+    if(caidas.some(e=>RARIDADES[e.raridade].ordem>=minOrd))estado.semRaro=0;
+    else estado.semRaro++;
+  }
+  return caidas;
+}
+/* uma abertura completa: garantidos + rolagens. Retorna [{entry,qty}] */
+function abrir(t,rand,estado){
+  estado=estado||{semRaro:0};
+  const drops=[];
+  for(const e of t.entries)if(e.garantido)drops.push({entry:e,qty:qtd(e,rand),garantido:true});
+  for(let i=0;i<Math.max(1,t.rolls);i++)
+    for(const e of rolarUma(t,rand,estado))drops.push({entry:e,qty:qtd(e,rand),garantido:false});
+  return drops;
+}
+/* Monte Carlo determinístico */
+function simular(t,n,seed){
+  const rand=rng(seed),estado={semRaro:0};
+  const porEntrada={},porRaridade={};let totalItens=0,totalQtd=0;
+  let desdeLendario=0,gapsLendario=[],maiorSemRaro=0,pityDisparos=0;
+  const minOrd=t.pity&&t.pity.ativo?RARIDADES[t.pity.raridadeMin].ordem:99;
+  for(const e of t.entries)porEntrada[e.id]={entry:e,drops:0,qty:0,aberturasCom:0};
+  for(let i=0;i<n;i++){
+    const antes=estado.semRaro;
+    const drops=abrir(t,rand,estado);
+    if(t.pity&&t.pity.ativo&&antes>=Math.max(2,t.pity.limite)-1)pityDisparos++;
+    maiorSemRaro=Math.max(maiorSemRaro,estado.semRaro);
+    const vistos=new Set();let teveLendario=false;
+    for(const d of drops){
+      const r=porEntrada[d.entry.id];r.drops++;r.qty+=d.qty;
+      if(!vistos.has(d.entry.id)){r.aberturasCom++;vistos.add(d.entry.id);}
+      porRaridade[d.entry.raridade]=(porRaridade[d.entry.raridade]||0)+1;
+      totalItens++;totalQtd+=d.qty;
+      if(d.entry.raridade==="lendario")teveLendario=true;
+    }
+    desdeLendario++;
+    if(teveLendario){gapsLendario.push(desdeLendario);desdeLendario=0;}
+  }
+  const mediaGap=gapsLendario.length?gapsLendario.reduce((a,b)=>a+b,0)/gapsLendario.length:null;
+  return{n,seed,porEntrada:Object.values(porEntrada),porRaridade,totalItens,totalQtd,
+    mediaItens:n?totalItens/n:0,maiorSemRaro,pityDisparos,
+    lendario:{ocorrencias:gapsLendario.length,
+      min:gapsLendario.length?Math.min(...gapsLendario):null,
+      media:mediaGap,max:gapsLendario.length?Math.max(...gapsLendario):null}};
+}
+
+/* ---------- export / import ---------- */
+function exportarDados(){const s=cur();return{app:"lootforge",version:"1.0.0",name:s.name,tables:s.tables};}
+function validarTabela(t){
+  if(!t||typeof t.name!=="string"||!Array.isArray(t.entries))throw new Error("tabela inválida");
+  t.id=uid();t.source=FONTES[t.source]?t.source:"bau";
+  t.mode=t.mode==="independente"?"independente":"ponderado";
+  t.rolls=Math.min(20,Math.max(1,Math.floor(+t.rolls)||1));
+  t.pity=t.pity&&typeof t.pity==="object"?{ativo:!!t.pity.ativo,
+    limite:Math.min(1000,Math.max(2,Math.floor(+t.pity.limite)||20)),
+    raridadeMin:RARIDADES[t.pity.raridadeMin]?t.pity.raridadeMin:"raro"}
+    :{ativo:false,limite:20,raridadeMin:"raro"};
+  t.entries=t.entries.map(e=>{
+    if(!e||typeof e.item!=="string")throw new Error("entrada inválida");
+    return{id:uid(),item:e.item,raridade:RARIDADES[e.raridade]?e.raridade:"comum",
+      icone:ICONES[e.icone]?e.icone:"moeda",peso:Math.max(0,+e.peso||0),
+      chance:Math.min(100,Math.max(0,+e.chance||0)),
+      qmin:Math.max(0,Math.floor(+e.qmin)||0),qmax:Math.max(0,Math.floor(+e.qmax)||0),
+      garantido:!!e.garantido};
+  });
+  return t;
+}
+function importarDados(dados){
+  if(!dados||typeof dados!=="object")throw new Error("JSON inválido");
+  if(dados.app!=="lootforge")throw new Error("este JSON não é do LootForge (app="+String(dados.app)+")");
+  if(!Array.isArray(dados.tables))throw new Error("campo tables ausente");
+  const tables=dados.tables.map(validarTabela);
+  const novo={id:uid(),name:typeof dados.name==="string"?dados.name:"Importado",tables};
+  sets.push(novo);curId=novo.id;selTableId=tables.length?tables[0].id:null;
+  salvar();renderTudo();
+  return novo;
+}
+
+/* ---------- render ---------- */
+function fmt(n,d){return (+n).toLocaleString("pt-BR",{minimumFractionDigits:d||0,maximumFractionDigits:d==null?2:d});}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+function renderBiblioteca(){
+  const sel=$("selConjunto");sel.innerHTML="";
+  for(const s of sets){const o=document.createElement("option");o.value=s.id;o.textContent=s.name;sel.appendChild(o);}
+  sel.value=curId;$("nomeConjunto").value=cur().name;
+}
+function tabelasFiltradas(){
+  const q=$("busca").value.trim().toLowerCase(),f=$("filtroFonte").value,r=$("filtroRaridade").value;
+  return cur().tables.filter(t=>{
+    if(f&&t.source!==f)return false;
+    if(r&&!t.entries.some(e=>e.raridade===r))return false;
+    if(q&&!(t.name.toLowerCase().includes(q)||t.entries.some(e=>e.item.toLowerCase().includes(q))))return false;
+    return true;
+  });
+}
+function renderLista(){
+  const ul=$("listaTabelas");ul.innerHTML="";
+  for(const t of tabelasFiltradas()){
+    const li=document.createElement("li");li.dataset.tabela=t.id;
+    if(selTable()&&t.id===selTable().id)li.className="sel";
+    li.innerHTML="<span>"+esc(t.name)+"<br><small style='opacity:.8'>"+FONTES[t.source]+" · "+t.entries.length+" entradas</small></span>"+
+      "<span class='dir'>"+fmt(itensEsperados(t))+" itens/abertura</span>";
+    li.onclick=()=>{selTableId=t.id;renderTudo();};
+    ul.appendChild(li);
+  }
+  if(!ul.children.length)ul.innerHTML="<li style='cursor:default'>Nenhuma tabela encontrada.</li>";
+}
+function renderStats(){
+  const s=cur();$("stTabelas").textContent=s.tables.length;
+  $("stEntradas").textContent=s.tables.reduce((a,t)=>a+t.entries.length,0);
+  let gen=null,raro=null;
+  for(const t of s.tables){
+    const ie=itensEsperados(t);
+    if(!gen||ie>gen.v)gen={v:ie,nome:t.name};
+    for(const e of t.entries){const c=chanceEntrada(t,e);
+      if(c>0&&(!raro||c<raro.v))raro={v:c,nome:e.item};}
+  }
+  $("stGenerosa").textContent=gen?gen.nome+" ("+fmt(gen.v)+")":"—";
+  $("stRaro").textContent=raro?raro.nome+" ("+fmt(raro.v)+"%)":"—";
+}
+function renderEditor(){
+  const t=selTable(),card=$("cardEditor");
+  if(!t){card.style.opacity=.5;return;}
+  card.style.opacity=1;
+  $("tabNome").value=t.name;$("tabFonte").value=t.source;$("tabModo").value=t.mode;
+  $("tabRolagens").value=t.rolls;
+  $("pityAtivo").checked=!!t.pity.ativo;$("pityLimite").value=t.pity.limite;$("pityRaridade").value=t.pity.raridadeMin;
+  $("ajudaModo").textContent=t.mode==="ponderado"
+    ?"Modo ponderado: cada rolagem sorteia exatamente 1 item, com chance proporcional ao peso (peso ÷ peso total)."
+    :"Modo independente: cada entrada rola a própria chance % — pode cair tudo, ou nada (além dos garantidos).";
+  $("cabPeso").textContent=t.mode==="ponderado"?"Peso":"Chance %";
+  const wrap=$("entradas");wrap.innerHTML="";
+  for(const e of t.entries){
+    const div=document.createElement("div");div.className="entrada";div.dataset.entrada=e.id;
+    const rar=RARIDADES[e.raridade];
+    div.innerHTML=
+      "<canvas width='16' height='16'></canvas>"+
+      "<input class='e-item' type='text' value=\""+esc(e.item)+"\" aria-label='Item'>"+
+      "<select class='e-raridade' style='color:"+rar.cor+"'>"+Object.keys(RARIDADES).map(k=>
+        "<option value='"+k+"'"+(k===e.raridade?" selected":"")+">"+RARIDADES[k].nome+"</option>").join("")+"</select>"+
+      "<select class='e-icone colIconeSel'>"+Object.keys(ICONES).map(k=>
+        "<option value='"+k+"'"+(k===e.icone?" selected":"")+">"+ICONES[k].nome+"</option>").join("")+"</select>"+
+      "<input class='e-peso' type='number' min='0' step='any' value='"+(t.mode==="ponderado"?e.peso:e.chance)+"' aria-label='Peso ou chance'>"+
+      "<input class='e-qmin' type='number' min='0' step='1' value='"+e.qmin+"' aria-label='Quantidade mínima'>"+
+      "<input class='e-qmax' type='number' min='0' step='1' value='"+e.qmax+"' aria-label='Quantidade máxima'>"+
+      "<span class='chance' style='color:"+rar.cor+"'>"+fmt(chanceEntrada(t,e))+"%"+
+        "<label class='garantidoBox'><input class='e-garantido' type='checkbox'"+(e.garantido?" checked":"")+"> garantido</label></span>"+
+      "<button class='perigo e-del' title='Excluir entrada'>✕</button>";
+    drawIcon(div.querySelector("canvas"),e.icone);
+    const upd=()=>{lerEditor();salvar();renderLista();renderStats();renderChances();renderPityInfo();};
+    div.querySelector(".e-item").oninput=upd;
+    div.querySelector(".e-raridade").onchange=()=>{lerEditor();salvar();renderTudo();};
+    div.querySelector(".e-icone").onchange=()=>{lerEditor();salvar();renderEditor();};
+    div.querySelector(".e-peso").oninput=upd;
+    div.querySelector(".e-qmin").oninput=upd;
+    div.querySelector(".e-qmax").oninput=upd;
+    div.querySelector(".e-garantido").onchange=()=>{lerEditor();salvar();renderTudo();};
+    div.querySelector(".e-del").onclick=()=>{
+      lerEditor();t.entries=t.entries.filter(x=>x.id!==e.id);salvar();renderTudo();msg("Entrada excluída.");};
+    wrap.appendChild(div);
+  }
+  renderPityInfo();
+}
+function renderChances(){
+  const t=selTable();if(!t)return;
+  document.querySelectorAll("#entradas .entrada").forEach(div=>{
+    const e=t.entries.find(x=>x.id===div.dataset.entrada);if(!e)return;
+    const span=div.querySelector(".chance");
+    span.childNodes[0].textContent=fmt(chanceEntrada(t,e))+"%";
+  });
+}
+function lerEditor(){
+  const t=selTable();if(!t)return;
+  t.name=$("tabNome").value||"Sem nome";t.source=$("tabFonte").value;t.mode=$("tabModo").value;
+  t.rolls=Math.min(20,Math.max(1,Math.floor(+$("tabRolagens").value)||1));
+  t.pity={ativo:$("pityAtivo").checked,
+    limite:Math.min(1000,Math.max(2,Math.floor(+$("pityLimite").value)||20)),
+    raridadeMin:$("pityRaridade").value};
+  document.querySelectorAll("#entradas .entrada").forEach(div=>{
+    const e=t.entries.find(x=>x.id===div.dataset.entrada);if(!e)return;
+    e.item=div.querySelector(".e-item").value;
+    e.raridade=div.querySelector(".e-raridade").value;
+    e.icone=div.querySelector(".e-icone").value;
+    const v=Math.max(0,+div.querySelector(".e-peso").value||0);
+    if(t.mode==="ponderado")e.peso=v;else e.chance=Math.min(100,v);
+    e.qmin=Math.max(0,Math.floor(+div.querySelector(".e-qmin").value)||0);
+    e.qmax=Math.max(e.qmin,Math.floor(+div.querySelector(".e-qmax").value)||0);
+    e.garantido=div.querySelector(".e-garantido").checked;
+  });
+}
+function renderPityInfo(){
+  const t=selTable();if(!t){$("pityInfo").textContent="";return;}
+  if(!t.pity.ativo){$("pityInfo").textContent="Pity desligado nesta tabela.";return;}
+  const c=pityCounters[t.id]||0;
+  $("pityInfo").textContent="Pity: "+c+" rolagem(ns) sem "+RARIDADES[t.pity.raridadeMin].nome+
+    "+ — garante na "+t.pity.limite+"ª (faltam "+Math.max(0,t.pity.limite-c)+").";
+}
+function renderTudo(){renderBiblioteca();renderLista();renderStats();renderEditor();}
+
+/* ---------- abrir baú ---------- */
+function abrirBau(){
+  const t=selTable();if(!t)return;
+  lerEditor();
+  const estado={semRaro:pityCounters[t.id]||0};
+  const drops=abrir(t,Math.random,estado);
+  pityCounters[t.id]=estado.semRaro;salvar();
+  const wrap=$("bauResultado");wrap.innerHTML="";
+  if(!drops.length)wrap.innerHTML="<p class='ajuda'>Nada caiu… o baú estava vazio. 😢</p>";
+  drops.forEach((d,i)=>{
+    const rar=RARIDADES[d.entry.raridade];
+    const div=document.createElement("div");div.className="drop";
+    div.style.borderColor=rar.cor;div.style.animationDelay=(i*0.12)+"s";
+    div.innerHTML="<canvas width='16' height='16'></canvas><div class='nome'>"+esc(d.entry.item)+
+      (d.qty>1?" ×"+d.qty:"")+"</div><div class='meta' style='color:"+rar.cor+"'>"+rar.nome+
+      (d.garantido?" · garantido":"")+"</div>";
+    drawIcon(div.querySelector("canvas"),d.entry.icone);
+    wrap.appendChild(div);
+  });
+  renderPityInfo();
+  return drops;
+}
+
+/* ---------- simulação na tela ---------- */
+function desenharGrafico(sim,t){
+  const c=$("grafico"),x=c.getContext("2d");
+  x.clearRect(0,0,c.width,c.height);
+  const dados=sim.porEntrada.map(r=>({nome:r.entry.item,cor:RARIDADES[r.entry.raridade].cor,
+    obs:100*r.drops/sim.n,esp:100*esperadoPorAbertura(t,r.entry)}));
+  const max=Math.max(10,...dados.map(d=>Math.max(d.obs,d.esp)));
+  const bw=Math.min(150,(c.width-60)/Math.max(1,dados.length));
+  x.font="13px system-ui";x.textAlign="center";
+  dados.forEach((d,i)=>{
+    const bx=40+i*bw,hObs=(c.height-95)*d.obs/max,hEsp=(c.height-95)*d.esp/max;
+    x.fillStyle=d.cor;x.fillRect(bx,c.height-40-hObs,bw*0.38,hObs);
+    x.fillStyle="#8f83b8";x.fillRect(bx+bw*0.42,c.height-40-hEsp,bw*0.38,hEsp);
+    x.fillStyle="#f1eaff";
+    x.fillText(fmt(d.obs,1)+"%",bx+bw*0.19,c.height-46-hObs);
+    const nome=d.nome.length>16?d.nome.slice(0,15)+"…":d.nome;
+    x.fillText(nome,bx+bw*0.4,c.height-18);
+  });
+  x.textAlign="left";x.fillStyle="#f2c14e";
+  x.fillText("■ observado   ",40,20);x.fillStyle="#8f83b8";x.fillText("■ esperado (drops por 100 aberturas)",150,20);
+}
+function rodarSimulacao(){
+  const t=selTable();if(!t)return null;
+  lerEditor();salvar();
+  const n=+$("simN").value,seed=Math.floor(+$("simSeed").value)||0;
+  const sim=simular(t,n,seed);
+  let resumo="<b>"+fmt(n,0)+" aberturas</b> de “"+esc(t.name)+"” (seed "+seed+"): média de <b>"+
+    fmt(sim.mediaItens)+" itens/abertura</b> (esperado "+fmt(itensEsperados(t))+").";
+  if(sim.lendario.ocorrencias)
+    resumo+=" Aberturas até um lendário: mín <b>"+sim.lendario.min+"</b>, média <b>"+
+      fmt(sim.lendario.media,1)+"</b>, máx <b>"+sim.lendario.max+"</b> ("+sim.lendario.ocorrencias+" lendários).";
+  else resumo+=" Nenhum lendário caiu nesta simulação.";
+  if(t.pity.ativo)resumo+=" Pity disparou <b>"+sim.pityDisparos+"</b> vez(es); maior sequência sem "+
+    RARIDADES[t.pity.raridadeMin].nome+"+ foi <b>"+sim.maiorSemRaro+"</b> rolagem(ns)."+
+    " <i>O “esperado” é calculado sem o pity — por isso os raros observados ficam acima dele.</i>";
+  $("simResumo").innerHTML=resumo;
+  desenharGrafico(sim,t);
+  let html="<table><tr><th>Item</th><th>Raridade</th><th class='num'>Chance/rolagem</th>"+
+    "<th class='num'>Esperado/100 abert.</th><th class='num'>Observado/100 abert.</th><th class='num'>Qtd total</th></tr>";
+  for(const r of sim.porEntrada){
+    const rar=RARIDADES[r.entry.raridade];
+    html+="<tr><td>"+esc(r.entry.item)+"</td><td style='color:"+rar.cor+"'>"+rar.nome+"</td>"+
+      "<td class='num'>"+fmt(chanceEntrada(t,r.entry))+"%</td>"+
+      "<td class='num'>"+fmt(100*esperadoPorAbertura(t,r.entry),1)+"</td>"+
+      "<td class='num'>"+fmt(100*r.drops/sim.n,1)+"</td>"+
+      "<td class='num'>"+fmt(r.qty,0)+"</td></tr>";
+  }
+  $("simTabela").innerHTML=html+"</table>";
+  return sim;
+}
+
+/* ---------- eventos ---------- */
+function ligarEventos(){
+  $("selConjunto").onchange=e=>{curId=e.target.value;const s=cur();
+    selTableId=s.tables.length?s.tables[0].id:null;salvar();renderTudo();};
+  $("nomeConjunto").oninput=e=>{cur().name=e.target.value;salvar();renderBiblioteca();
+    $("nomeConjunto").focus();};
+  $("btnNovoConjunto").onclick=()=>{const s={id:uid(),name:"Novo conjunto",tables:[]};
+    sets.push(s);curId=s.id;selTableId=null;salvar();renderTudo();msg("Conjunto criado.");};
+  $("btnDupConjunto").onclick=()=>{const copia=JSON.parse(JSON.stringify(cur()));
+    copia.id=uid();copia.name+=" (cópia)";copia.tables.forEach(t=>{t.id=uid();t.entries.forEach(e=>e.id=uid());});
+    sets.push(copia);curId=copia.id;selTableId=copia.tables.length?copia.tables[0].id:null;
+    salvar();renderTudo();msg("Conjunto duplicado.");};
+  $("btnDelConjunto").onclick=()=>{if(sets.length<=1){msg("Precisa existir pelo menos um conjunto.");return;}
+    sets=sets.filter(s=>s.id!==curId);curId=sets[0].id;
+    selTableId=cur().tables.length?cur().tables[0].id:null;salvar();renderTudo();msg("Conjunto excluído.");};
+  $("btnExportar").onclick=()=>{
+    const blob=new Blob([JSON.stringify(exportarDados(),null,2)],{type:"application/json"});
+    const a=document.createElement("a");a.href=URL.createObjectURL(blob);
+    a.download="lootforge-"+cur().name.toLowerCase().replace(/[^a-z0-9]+/g,"-")+".json";a.click();
+    URL.revokeObjectURL(a.href);msg("JSON exportado.");};
+  $("btnImportar").onclick=()=>$("fileImportar").click();
+  $("fileImportar").onchange=e=>{
+    const f=e.target.files[0];if(!f)return;
+    f.text().then(txt=>{try{importarDados(JSON.parse(txt));msg("Importado com sucesso!");}
+      catch(err){msg("Importação recusada: "+err.message);}});
+    e.target.value="";};
+  for(const id of["busca","filtroFonte","filtroRaridade"])
+    $(id).addEventListener("input",renderLista);
+  $("btnNovaTabela").onclick=()=>{
+    const t={id:uid(),name:"Nova tabela",source:"bau",mode:"ponderado",rolls:1,
+      pity:{ativo:false,limite:20,raridadeMin:"raro"},
+      entries:[entrada("Item Comum","comum","moeda",90,90,1,1),entrada("Item Raro","raro","gema",10,10,1,1)]};
+    cur().tables.push(t);selTableId=t.id;salvar();renderTudo();msg("Tabela criada.");};
+  for(const id of["tabNome","tabFonte","tabRolagens"])
+    $(id).addEventListener("input",()=>{lerEditor();salvar();renderLista();renderStats();});
+  $("tabModo").onchange=()=>{lerEditor();salvar();renderTudo();};
+  for(const id of["pityAtivo","pityLimite","pityRaridade"])
+    $(id).addEventListener("change",()=>{lerEditor();salvar();renderPityInfo();});
+  $("btnNovaEntrada").onclick=()=>{const t=selTable();if(!t)return;lerEditor();
+    t.entries.push(entrada("Novo item","comum","moeda",10,10,1,1));salvar();renderTudo();};
+  $("btnDupTabela").onclick=()=>{const t=selTable();if(!t)return;lerEditor();
+    const copia=JSON.parse(JSON.stringify(t));copia.id=uid();copia.name+=" (cópia)";
+    copia.entries.forEach(e=>e.id=uid());cur().tables.push(copia);selTableId=copia.id;
+    salvar();renderTudo();msg("Tabela duplicada.");};
+  $("btnDelTabela").onclick=()=>{const t=selTable();if(!t)return;
+    cur().tables=cur().tables.filter(x=>x.id!==t.id);
+    selTableId=cur().tables.length?cur().tables[0].id:null;salvar();renderTudo();msg("Tabela excluída.");};
+  $("btnAbrir").onclick=abrirBau;
+  $("btnSimular").onclick=rodarSimulacao;
+}
+
+/* ---------- API pública (testes) ---------- */
+window.LootForge={cur,selTable,chanceEntrada,esperadoPorAbertura,itensEsperados,
+  abrir,simular,exportarDados,importarDados,preset,rng,drawIcon,ICONES,RARIDADES,
+  selecionar:id=>{selTableId=id;renderTudo();},
+  estadoPity:()=>pityCounters};
+
+carregar();drawLiaInto($("mascot"));ligarEventos();renderTudo();rodarSimulacao();
+</script>
+</body>
+</html>
