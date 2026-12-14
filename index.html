@@ -472,7 +472,7 @@ function renderEditor(){
       "<input class='e-qmax' type='number' min='0' step='1' value='"+e.qmax+"' aria-label='Quantidade máxima'>"+
       "<span class='chance' style='color:"+rar.cor+"'>"+fmt(chanceEntrada(t,e))+"%"+
         "<label class='garantidoBox'><input class='e-garantido' type='checkbox'"+(e.garantido?" checked":"")+"> garantido</label></span>"+
-      "<button class='perigo e-del' title='Excluir entrada'>✕</button>";
+      "<button class='perigo e-del' title='Excluir entrada' aria-label='Excluir entrada'>✕</button>";
     drawIcon(div.querySelector("canvas"),e.icone);
     const upd=()=>{lerEditor();salvar();renderLista();renderStats();renderChances();renderPityInfo();};
     div.querySelector(".e-item").oninput=upd;
